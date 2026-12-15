@@ -12,6 +12,8 @@ jobs:
       GRAD_SKIP_LIVE: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: jdx/mise-action@9e7f7633ff6f6d6048a9418a68d48f288f50eb14 # v4.2.3
         with:
           install_args: python
@@ -21,10 +23,10 @@ jobs:
           /tmp/sdk/bin/pip install "httpx==0.29.0" "coverage==7.6.10" "mypy==2.4.1" "pydantic==2.12.5"
       - name: Prove regression on original implementation
         run: |
-          git show HEAD~1:sdks/python/grad/_models.py > /tmp/models-fixed.py
-          git show HEAD~1:sdks/python/grad/_resources.py > /tmp/resources-fixed.py
-          git show HEAD~2:sdks/python/grad/_models.py > sdks/python/grad/_models.py
-          git show HEAD~2:sdks/python/grad/_resources.py > sdks/python/grad/_resources.py
+          git show 0885a47b:sdks/python/grad/_models.py > /tmp/models-fixed.py
+          git show 0885a47b:sdks/python/grad/_resources.py > /tmp/resources-fixed.py
+          git show 1d5e05e9:sdks/python/grad/_models.py > sdks/python/grad/_models.py
+          git show 1d5e05e9:sdks/python/grad/_resources.py > sdks/python/grad/_resources.py
           set +e
           /tmp/sdk/bin/python -m unittest discover -s sdks/python/tests -p test_pagination.py > /tmp/baseline.log 2>&1
           status=$?

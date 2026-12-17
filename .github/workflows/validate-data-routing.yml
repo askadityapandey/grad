@@ -1,0 +1,46 @@
+name: Validate data handling guide
+on:
+  push:
+    branches: [validation/data-routing]
+permissions:
+  contents: read
+jobs:
+  docs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      DO_NOT_TRACK: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: b9446af4e04c6b2412fdcdf8db78f4743e2d878f
+          persist-credentials: false
+      - name: Install pinned Rust
+        run: rustup toolchain install 1.97.1 --profile minimal
+      - name: Regenerate and check bundled CLI reference
+        run: |
+          cargo +1.97.1 run --locked -p grad-cli --example bundle-docs
+          git diff --exit-code -- cli/docs/reference.generated.json
+          cargo +1.97.1 run --locked -p grad-cli --example bundle-docs -- --check
+      - name: Read the new guide through the CLI
+        run: |
+          cargo +1.97.1 run --locked -p grad-cli --bin grad -- docs show reference/data-handling > guide.txt
+          grep -q GRAD_JUDGE_BASE_URL guide.txt
+          grep -q GRADIATED_PROFILE guide.txt
+      - name: Check local Markdown links and shell syntax
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, subprocess
+          p=Path('docs/DATA_HANDLING.md')
+          text=p.read_text()
+          for target in re.findall(r'\[[^\]]+\]\(([^)]+)\)',text):
+              if '://' not in target:
+                  assert (p.parent/target.split('#')[0]).exists(), target
+          for block in re.findall(r'```bash\n(.*?)```',text,re.S):
+              subprocess.run(['bash','-n'],input=block,text=True,check=True)
+          PY
